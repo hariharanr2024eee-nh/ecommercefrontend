@@ -1,0 +1,75 @@
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import axios from 'axios';
+import './App.css';
+import Home from './Home';
+import Cart from './Cart';
+import Login from './Login';
+import Register from './Register';
+function App() {
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState([]);
+  
+  const [user, setUser] = useState(
+      JSON.parse(localStorage.getItem('user')) || null
+  );
+
+  useEffect(() => {
+    axios.get('http://localhost:5000/api/products')
+      .then(res => setProducts(res.data.data))
+      .catch(err => console.error(err));
+  }, []);
+  
+  const addToCart = (product) => {
+    setCart([...cart, product]);
+    alert(`${product.name} added to cart!`);
+  };
+
+  const removeFromCart = (indexToRemove) => {
+    setCart(cart.filter((_, index) => index !== indexToRemove));
+  };
+
+  const handleLogout = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      setUser(null);
+      alert("Logged out successfully!");
+  };
+
+  return (
+    <BrowserRouter>
+      <nav className="navbar">
+          <h1>💰 $ Store</h1>
+          <div className="nav-links">
+            <Link to="/store" className="nav-link">🏠 Home</Link>
+            <Link to="/cart" className="nav-link">
+              🛒 Cart
+              {cart.length > 0 && <span className="cart-badge">{cart.length}</span>}
+            </Link>
+            
+            {user ? (
+                <>
+                    <span className="user-info">👋 Hi, {user.name}!</span>
+                    <button onClick={handleLogout} className="logout-btn">🚪 Logout</button>
+                </>
+            ) : (
+                <>
+                    <Link to="/login" className="nav-link">🔑 Login</Link>
+                    <Link to="/register" className="nav-link">📝 Register</Link>
+                </>
+            )}
+          </div>
+      </nav>
+
+      <Routes>
+        <Route path="/" element={<Login setUser={setUser} />}/>
+        <Route path="/store" element={<Home products={products} addToCart={addToCart}/>}/>
+        <Route path="/cart" element={<Cart cart={cart} removeFromCart={removeFromCart} />} />
+        <Route path="/login" element={<Login setUser={setUser} />} />
+        <Route path="/register" element={<Register />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
